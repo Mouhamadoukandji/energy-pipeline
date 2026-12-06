@@ -92,3 +92,9 @@ Exercise B - build_hourly_table: inner merge on 'timestamp' with validate="one_t
 ----------------------------
     Added extend-exclude = ["notebooks"] in [tool.ruff]. uv run ruff check -> All checks passed!
     uv run ruff format -> files already formatted.
+
+6. Tests
+--------
+    uv run pytest -> 1 passed.
+    With .max() instead of .mean(): 1 failed, "assert np.int64(4000) == 3500.0" on the assert line
+    (obtained 4000, expected 3500). .mean() put back -> 1 passed.

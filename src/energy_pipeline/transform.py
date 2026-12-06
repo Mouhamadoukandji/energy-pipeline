@@ -43,3 +43,16 @@ def clean_consumption(raw: pd.DataFrame) -> pd.DataFrame:
         .reset_index()
     )
     return hourly
+
+
+def clean_weather(raw: pd.DataFrame) -> pd.DataFrame:
+    """Return one row per UTC hour with temperature, wind and humidity."""
+    df = raw.copy()
+    df["timestamp"] = pd.to_datetime(df["time"], utc=True)
+    df = df.rename(columns=WEATHER_RENAME)
+    for column in WEATHER_RENAME.values():
+        df[column] = pd.to_numeric(df[column], errors="coerce")
+
+    df = df.dropna(subset=["temperature_c"]).drop_duplicates("timestamp", keep="first")
+    columns = ["timestamp", *WEATHER_RENAME.values()]
+    return df[columns].sort_values("timestamp").reset_index(drop=True)

@@ -46,3 +46,16 @@ Question 2 - With only the notebook, I would not know which packages to install 
     versions. The import cell would fail with ModuleNotFoundError, and I would have to guess and
     install seaborn myself, maybe a different version that behaves differently, so I could not be
     sure to reproduce the author's results.
+
+3. Settings out of the code
+---------------------------
+    load_config() prints Config(data_dir=PosixPath('/Users/falilou/PycharmProjects/energy-pipeline/data'),
+    region_code='93', latitude=43.2965, longitude=5.3698). The path is computed from the location
+    of config.py, it is written nowhere.
+
+Question 3 - Why path.parent / data_dir and not path + "/" + data_dir:
+    1. Portability: pathlib uses the right separator for the OS (/ on Linux/macOS, \ on Windows),
+       and the result is a Path object, not a string.
+    2. Correctness: "/" works on Path objects (str + Path raises a TypeError), handles absolute
+       paths correctly (Path("a") / "/abs" gives "/abs"), and avoids double or missing slashes.
+       The result also keeps Path methods (.exists(), .is_absolute(), .parent...).

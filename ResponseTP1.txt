@@ -87,3 +87,8 @@ Exercise B - build_hourly_table: inner merge on 'timestamp' with validate="one_t
     it, a duplicated hour on one side would silently multiply rows in the join (one-to-many or
     many-to-many), creating duplicated hours and biased averages. With it, pandas raises a
     MergeError instead of returning a wrong table.
+
+5. Static analysis with ruff
+----------------------------
+    Added extend-exclude = ["notebooks"] in [tool.ruff]. uv run ruff check -> All checks passed!
+    uv run ruff format -> files already formatted.

@@ -56,3 +56,9 @@ def clean_weather(raw: pd.DataFrame) -> pd.DataFrame:
     df = df.dropna(subset=["temperature_c"]).drop_duplicates("timestamp", keep="first")
     columns = ["timestamp", *WEATHER_RENAME.values()]
     return df[columns].sort_values("timestamp").reset_index(drop=True)
+
+
+def build_hourly_table(consumption: pd.DataFrame, weather: pd.DataFrame) -> pd.DataFrame:
+    """Join consumption and weather on the hour. Hours missing on one side are dropped."""
+    hourly = consumption.merge(weather, on="timestamp", how="inner", validate="one_to_one")
+    return hourly[HOURLY_COLUMNS].sort_values("timestamp").reset_index(drop=True)

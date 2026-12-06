@@ -76,3 +76,14 @@ Question 4 - The duplicated timestamps are 2025-03-30T01:00, 2025-03-30T01:30, 2
 Question 5 - raw.copy() and returning a new table removes the hidden-state problem of step 1.4:
     the function never modifies its input, so calling it twice (or in any order) gives the same
     result, unlike the cell that divided 'consommation' by 1000 in place.
+
+Exercise A - clean_weather: copy, timestamp from 'time' in UTC, rename with WEATHER_RENAME,
+    to_numeric on the 3 columns, drop rows without temperature, one row per timestamp, sorted.
+    Result on the frozen data: 18192 rows, 4 columns.
+
+Exercise B - build_hourly_table: inner merge on 'timestamp' with validate="one_to_one".
+    Result on the frozen data: 18190 rows and 9 columns.
+    validate="one_to_one" checks that each timestamp appears at most once on each side. Without
+    it, a duplicated hour on one side would silently multiply rows in the join (one-to-many or
+    many-to-many), creating duplicated hours and biased averages. With it, pandas raises a
+    MergeError instead of returning a wrong table.

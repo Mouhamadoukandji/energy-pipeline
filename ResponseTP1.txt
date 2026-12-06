@@ -98,3 +98,15 @@ Exercise B - build_hourly_table: inner merge on 'timestamp' with validate="one_t
     uv run pytest -> 1 passed.
     With .max() instead of .mean(): 1 failed, "assert np.int64(4000) == 3500.0" on the assert line
     (obtained 4000, expected 3500). .mean() put back -> 1 passed.
+
+Exercise C - test_clean_consumption_prefers_consolidated and
+    test_clean_consumption_converts_text_numbers added -> 3 passed.
+
+Exercise D - test_clean_consumption_keeps_24_hours_on_dst_day: 48 rows every 30 min from
+    2025-03-30T00:00 to 23:30 UTC give 24 distinct hours -> 4 passed.
+    Why UTC avoids the problem: UTC has no daylight saving time, every day has exactly 24 hours and
+    every instant has one unique label. In local French time, on 30 March 02:00-02:59 does not
+    exist (23-hour day) and on the last Sunday of October 02:00-02:59 happens twice (25-hour day),
+    so local timestamps can be missing or duplicated (this is exactly where the 4 duplicated
+    timestamps of the raw file are). Storing in UTC and converting to local time only for display
+    keeps the resample and the join correct.

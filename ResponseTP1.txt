@@ -59,3 +59,20 @@ Question 3 - Why path.parent / data_dir and not path + "/" + data_dir:
     2. Correctness: "/" works on Path objects (str + Path raises a TypeError), handles absolute
        paths correctly (Path("a") / "/abs" gives "/abs"), and avoids double or missing slashes.
        The result also keeps Path methods (.exists(), .is_absolute(), .parent...).
+
+4. Logic into functions
+-----------------------
+    clean_consumption(raw).head(3) gives the expected output (3480.0 / 3410.5 / 3250.5 MW).
+
+Question 4 - The duplicated timestamps are 2025-03-30T01:00, 2025-03-30T01:30, 2026-03-29T01:00 and
+    2026-03-29T01:30 (UTC), the nights of the switch to summer time. Each pair has the same nature.
+    Situation where the two methods differ: RTE first publishes a "Données temps réel" value for an
+    hour, then a few weeks later publishes the corrected "Données consolidées" (or "définitives")
+    value for the same hour, and the new file is appended to the old one. The two rows now have
+    the same date_heure but different natures and values. drop_duplicates('date_heure') keeps the
+    first row in the file, i.e. the old real-time estimate, which is wrong. The function sorts by
+    priority first and keeps the most reviewed (consolidated/definitive) value, which is right.
+
+Question 5 - raw.copy() and returning a new table removes the hidden-state problem of step 1.4:
+    the function never modifies its input, so calling it twice (or in any order) gives the same
+    result, unlike the cell that divided 'consommation' by 1000 in place.

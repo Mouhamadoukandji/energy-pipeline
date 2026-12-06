@@ -19,3 +19,22 @@ def test_clean_consumption_averages_within_the_hour():
         ]
     )
     assert clean_consumption(raw).loc[0, "consumption_mw"] == 3500.0
+
+
+def test_clean_consumption_prefers_consolidated():
+    raw = raw_consumption(
+        [
+            ("2025-01-01T00:00:00+00:00", "Données temps réel", 9999),
+            ("2025-01-01T00:00:00+00:00", "Données consolidées", 3000),
+        ]
+    )
+    result = clean_consumption(raw)
+    assert len(result) == 1
+    assert result.loc[0, "consumption_mw"] == 3000.0
+
+
+def test_clean_consumption_converts_text_numbers():
+    raw = raw_consumption([("2025-01-01T00:00:00+00:00", "Données définitives", "3000")])
+    value = clean_consumption(raw).loc[0, "consumption_mw"]
+    assert value == 3000.0
+    assert isinstance(value, float)

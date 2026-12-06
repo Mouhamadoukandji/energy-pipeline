@@ -23,3 +23,26 @@ TP1 - From a notebook to a project
     the y axis is 1000 times smaller, and the "jours de forte demande" cell (> 5.2) returns 0.
     The cell modifies 'final' in place, so the result depends on how many times and in which order
     cells were run (hidden state).
+
+Question 1 - Obstacles to reuse in six months
+    1. Absolute paths specific to the author's computer (C:\Users\etudiant\Downloads\...).
+    2. Dependencies not declared (seaborn imported but not in the project), no versions pinned.
+    3. Hidden state: cells must be run in order, and one cell breaks the data if run twice.
+    4. Logic spread across cells instead of reusable functions; nothing can be imported.
+    5. No tests: nobody can check that the cleaning still gives the right result.
+    6. Magic numbers and settings written in the code (500, 15000, -25, 50, 1000, 5.2).
+    7. Unclear names (df, df2, final, final2, final_final2.csv) and French/English mix.
+    8. No README: no explanation of the data sources, units or how to install and run.
+    9. warnings.filterwarnings('ignore') hides problems; drop_duplicates keeps an arbitrary row.
+   10. Output written next to the notebook (final_final2.csv), mixed with the code.
+
+2. The target structure
+-----------------------
+    Packages needed: pandas, pyarrow, requests, pandera, matplotlib (and seaborn added in step 1).
+    Developer-only packages ([dependency-groups] dev): pytest, ruff, jupyterlab.
+    Minimum Python version: requires-python = ">=3.11".
+
+Question 2 - With only the notebook, I would not know which packages to install nor which
+    versions. The import cell would fail with ModuleNotFoundError, and I would have to guess and
+    install seaborn myself, maybe a different version that behaves differently, so I could not be
+    sure to reproduce the author's results.

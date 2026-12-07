@@ -21,12 +21,18 @@ OUTPUT_NAME = "energy_hourly.parquet"
 
 
 def merge_with_existing(new: pd.DataFrame, output_path: Path) -> pd.DataFrame:
-    """Add the new rows to the file already on disk."""
-    if not output_path.exists():
-        return new
-    existing = pd.read_parquet(output_path)
-    merged = pd.concat([existing, new], ignore_index=True)
-    return merged
+    """Add the new rows to the file already on disk, one row per hour, sorted by time.
+
+    When an hour is both on disk and in the new data, the new row wins: a real-time value
+    may have been replaced by a consolidated one since the last run.
+    """
+    if output_path.exists():
+        existing = pd.read_parquet(output_path)
+        merged = pd.concat([existing, new], ignore_index=True)
+    else:
+        merged = new
+    merged = merged.drop_duplicates("timestamp", keep="last")
+    return merged.sort_values("timestamp").reset_index(drop=True)
 
 
 def run(source: str, data_dir: Path, days: int = 10) -> Path:

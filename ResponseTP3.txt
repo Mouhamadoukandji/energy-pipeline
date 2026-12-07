@@ -1,0 +1,11 @@
+Question 1 :
+
+--locked installe exactement les versions écrites dans uv.lock et refuse de continuer si ce fichier ne correspond pas à pyproject.toml. Sur un serveur, c'est ce qu'on veut, pour trois raisons :
+
+Reproductibilité : le serveur teste exactement les mêmes versions de paquets que sur ton laptop. Sans ça, il pourrait installer une version plus récente d'une librairie, et un test pourrait passer ou échouer pour une raison qui n'a rien à voir avec ton code.
+Détection d'oubli : si quelqu'un a modifié pyproject.toml sans relancer uv lock, la CI échoue tout de suite et le signale. Sans --locked, uv mettrait le lock à jour en silence sur une machine qui va être supprimée, et l'erreur ne serait jamais visible.
+Personne pour corriger : sur un serveur, personne ne regarde au moment du run. Il vaut mieux échouer clairement que fonctionner avec un environnement différent de celui qui a été validé.
+
+Question 2 :
+1.Chemins absolus, du genre /Users/.../Downloads/data.csv : ce chemin n'existe pas sur la machine Linux de GitHub, donc on obtient FileNotFoundError.
+2.Paquets non déclarés : une librairie installée à la main sur ton laptop (pip install ...) mais absente de pyproject.toml provoque ModuleNotFoundError sur GitHub.

@@ -1,6 +1,6 @@
 import pandas as pd
 
-from energy_pipeline.transform import clean_consumption
+from src.energy_pipeline.transform import clean_consumption
 
 
 def raw_consumption(rows):

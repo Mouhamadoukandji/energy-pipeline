@@ -104,7 +104,7 @@ Exercise C - test_clean_consumption_prefers_consolidated and
 
 Exercise D - test_clean_consumption_keeps_24_hours_on_dst_day: 48 rows every 30 min from
     2025-03-30T00:00 to 23:30 UTC give 24 distinct hours -> 4 passed.
-    Why UTC avoids the problem: UTC has no daylight saving time, every day has exactly 24 hours and
+   Why UTC avoids the problem: UTC has no daylight saving time, every day has exactly 24 hours and
     every instant has one unique label. In local French time, on 30 March 02:00-02:59 does not
     exist (23-hour day) and on the last Sunday of October 02:00-02:59 happens twice (25-hour day),
     so local timestamps can be missing or duplicated (this is exactly where the 4 duplicated

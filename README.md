@@ -36,7 +36,28 @@ pip install -e . --group dev
 
 Conda users: omit the `uv run` prefix in the commands below.
 
-## Usage
+## Pipeline
+
+```
+ingest -> validate -> transform -> validate -> save
+```
+
+One command builds the hourly table `data/processed/energy_hourly.parquet`:
+
+```bash
+# from the frozen copy (works offline)
+uv run python -m energy_pipeline.pipeline --source frozen
+
+# from the live APIs (ODRÉ and Open-Meteo), last 10 days
+uv run python -m energy_pipeline.pipeline --source api --days 10
+```
+
+The pipeline is idempotent: it can be re-run safely, any number of times, because new rows
+replace the rows of the same hour instead of being appended twice.
+
+If the data is invalid, the pipeline stops with exit code 1 and writes nothing.
+
+## Usage in Python
 
 ```bash
 uv run python -c "
@@ -84,8 +105,12 @@ One row per UTC hour. Power values are the mean over the hour.
 config.toml              settings (paths, region, coordinates)
 src/energy_pipeline/     the code, as importable functions
   config.py              reads config.toml
+  ingest.py              gets the raw data (APIs or frozen copy)
+  validate.py            pandera schemas (raw consumption, hourly table)
   transform.py           cleaning and joining functions
+  pipeline.py            the one command: ingest -> validate -> transform -> validate -> save
 tests/                   automatic checks (pytest)
 notebooks/               exploration only (archive)
 data/frozen/             frozen copy of the data
+data/processed/          output of the pipeline (not in Git)
 ```

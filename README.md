@@ -3,6 +3,8 @@
 Builds one hourly table that joins the electricity consumption and production of
 Provence-Alpes-Côte d'Azur with the weather in Marseille.
 
+![tests](https://github.com/Mouhamadoukandji/energy-pipeline/actions/workflows/tests.yml/badge.svg)
+
 ## Data sources
 
 Frozen copies are committed in `data/frozen/`:

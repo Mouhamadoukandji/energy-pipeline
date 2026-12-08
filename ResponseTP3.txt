@@ -9,3 +9,9 @@ Personne pour corriger : sur un serveur, personne ne regarde au moment du run. I
 Question 2 :
 1.Chemins absolus, du genre /Users/.../Downloads/data.csv : ce chemin n'existe pas sur la machine Linux de GitHub, donc on obtient FileNotFoundError.
 2.Paquets non déclarés : une librairie installée à la main sur ton laptop (pip install ...) mais absente de pyproject.toml provoque ModuleNotFoundError sur GitHub.
+
+Q4. C'est l'idempotence (TP2) : le pipeline fusionne les nouvelles lignes avec la table et dédoublonne sur timestamp, donc refaire des heures déjà présentes ne change rien. On prend 10 jours pour rattraper les runs ratés ou en retard, et les données publiées tard ou corrigées.
+
+Q5. Un commit ne doit exister que s'il y a de vraies nouvelles données. Sinon l'historique se remplit de bruit et on ne voit plus quand les données changent vraiment. Le message « No new data. » suffit à tracer le run.
+
+Q6. Git garde une copie complète de chaque version d'un fichier binaire, donc le repo grossit sans arrêt et devient lent à cloner. En plus, GitHub limite la taille des fichiers (100 Mo) et des repos. Pour ces cas, on utilise plutôt du stockage objet (S3), une base de données, ou DVC / Git LFS.

@@ -15,3 +15,7 @@ Q4. C'est l'idempotence (TP2) : le pipeline fusionne les nouvelles lignes avec l
 Q5. Un commit ne doit exister que s'il y a de vraies nouvelles données. Sinon l'historique se remplit de bruit et on ne voit plus quand les données changent vraiment. Le message « No new data. » suffit à tracer le run.
 
 Q6. Git garde une copie complète de chaque version d'un fichier binaire, donc le repo grossit sans arrêt et devient lent à cloner. En plus, GitHub limite la taille des fichiers (100 Mo) et des repos. Pour ces cas, on utilise plutôt du stockage objet (S3), une base de données, ou DVC / Git LFS.
+
+Question 7 :
+
+Le commit qui contient la clé reste dans l'historique Git : n'importe qui peut la retrouver en remontant les commits, et les bots qui scannent les repos publics l'ont peut-être déjà récupérée. La seule vraie solution est de révoquer la clé chez le fournisseur et d'en générer une nouvelle, puis de la mettre dans .env et dans les secrets GitHub.

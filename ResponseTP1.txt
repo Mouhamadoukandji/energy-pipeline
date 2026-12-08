@@ -1,1 +1,112 @@
-1. ModuleNotFoundError: No module named 'seaborn'
+TP1 - From a notebook to a project
+===================================
+
+1. Run the notebook
+-------------------
+
+1.1 ModuleNotFoundError: No module named 'seaborn'
+    seaborn was imported but never declared in pyproject.toml. I added it to the dependencies
+    (seaborn==0.13.2) so the import cell runs.
+
+1.2 The path 'C:\Users\etudiant\Downloads\projet_final_v3\data\consumption_paca.csv' is an
+    absolute Windows path that only exists on the author's laptop (his user name, his Downloads
+    folder, his folder name, and Windows backslashes). On any other computer or OS the file is not
+    there. I replaced both paths with '../data/frozen/...', relative to the notebook folder.
+
+1.3 Daily consumption against daily temperature has a U (or V) shape: consumption is highest on
+    cold days (heating, ~6300 MW below 3 C), decreases as temperature rises, reaches a minimum
+    around 16-21 C (~3750 MW), then rises again on hot days (air conditioning, ~4800 MW above
+    27 C). The cold branch is much steeper than the hot one.
+
+1.4 Running the "ne pas relancer cette cellule 2 fois" cell twice divides 'consommation' by 1000
+    twice: the values are now in thousands of GW instead of GW. The plots keep the same shape but
+    the y axis is 1000 times smaller, and the "jours de forte demande" cell (> 5.2) returns 0.
+    The cell modifies 'final' in place, so the result depends on how many times and in which order
+    cells were run (hidden state).
+
+Question 1 - Obstacles to reuse in six months
+    1. Absolute paths specific to the author's computer (C:\Users\etudiant\Downloads\...).
+    2. Dependencies not declared (seaborn imported but not in the project), no versions pinned.
+    3. Hidden state: cells must be run in order, and one cell breaks the data if run twice.
+    4. Logic spread across cells instead of reusable functions; nothing can be imported.
+    5. No tests: nobody can check that the cleaning still gives the right result.
+    6. Magic numbers and settings written in the code (500, 15000, -25, 50, 1000, 5.2).
+    7. Unclear names (df, df2, final, final2, final_final2.csv) and French/English mix.
+    8. No README: no explanation of the data sources, units or how to install and run.
+    9. warnings.filterwarnings('ignore') hides problems; drop_duplicates keeps an arbitrary row.
+   10. Output written next to the notebook (final_final2.csv), mixed with the code.
+
+2. The target structure
+-----------------------
+    Packages needed: pandas, pyarrow, requests, pandera, matplotlib (and seaborn added in step 1).
+    Developer-only packages ([dependency-groups] dev): pytest, ruff, jupyterlab.
+    Minimum Python version: requires-python = ">=3.11".
+
+Question 2 - With only the notebook, I would not know which packages to install nor which
+    versions. The import cell would fail with ModuleNotFoundError, and I would have to guess and
+    install seaborn myself, maybe a different version that behaves differently, so I could not be
+    sure to reproduce the author's results.
+
+3. Settings out of the code
+---------------------------
+    load_config() prints Config(data_dir=PosixPath('/Users/falilou/PycharmProjects/energy-pipeline/data'),
+    region_code='93', latitude=43.2965, longitude=5.3698). The path is computed from the location
+    of config.py, it is written nowhere.
+
+Question 3 - Why path.parent / data_dir and not path + "/" + data_dir:
+    1. Portability: pathlib uses the right separator for the OS (/ on Linux/macOS, \ on Windows),
+       and the result is a Path object, not a string.
+    2. Correctness: "/" works on Path objects (str + Path raises a TypeError), handles absolute
+       paths correctly (Path("a") / "/abs" gives "/abs"), and avoids double or missing slashes.
+       The result also keeps Path methods (.exists(), .is_absolute(), .parent...).
+
+4. Logic into functions
+-----------------------
+    clean_consumption(raw).head(3) gives the expected output (3480.0 / 3410.5 / 3250.5 MW).
+
+Question 4 - The duplicated timestamps are 2025-03-30T01:00, 2025-03-30T01:30, 2026-03-29T01:00 and
+    2026-03-29T01:30 (UTC), the nights of the switch to summer time. Each pair has the same nature.
+    Situation where the two methods differ: RTE first publishes a "Données temps réel" value for an
+    hour, then a few weeks later publishes the corrected "Données consolidées" (or "définitives")
+    value for the same hour, and the new file is appended to the old one. The two rows now have
+    the same date_heure but different natures and values. drop_duplicates('date_heure') keeps the
+    first row in the file, i.e. the old real-time estimate, which is wrong. The function sorts by
+    priority first and keeps the most reviewed (consolidated/definitive) value, which is right.
+
+Question 5 - raw.copy() and returning a new table removes the hidden-state problem of step 1.4:
+    the function never modifies its input, so calling it twice (or in any order) gives the same
+    result, unlike the cell that divided 'consommation' by 1000 in place.
+
+Exercise A - clean_weather: copy, timestamp from 'time' in UTC, rename with WEATHER_RENAME,
+    to_numeric on the 3 columns, drop rows without temperature, one row per timestamp, sorted.
+    Result on the frozen data: 18192 rows, 4 columns.
+
+Exercise B - build_hourly_table: inner merge on 'timestamp' with validate="one_to_one".
+    Result on the frozen data: 18190 rows and 9 columns.
+    validate="one_to_one" checks that each timestamp appears at most once on each side. Without
+    it, a duplicated hour on one side would silently multiply rows in the join (one-to-many or
+    many-to-many), creating duplicated hours and biased averages. With it, pandas raises a
+    MergeError instead of returning a wrong table.
+
+5. Static analysis with ruff
+----------------------------
+    Added extend-exclude = ["notebooks"] in [tool.ruff]. uv run ruff check -> All checks passed!
+    uv run ruff format -> files already formatted.
+
+6. Tests
+--------
+    uv run pytest -> 1 passed.
+    With .max() instead of .mean(): 1 failed, "assert np.int64(4000) == 3500.0" on the assert line
+    (obtained 4000, expected 3500). .mean() put back -> 1 passed.
+
+Exercise C - test_clean_consumption_prefers_consolidated and
+    test_clean_consumption_converts_text_numbers added -> 3 passed.
+
+Exercise D - test_clean_consumption_keeps_24_hours_on_dst_day: 48 rows every 30 min from
+    2025-03-30T00:00 to 23:30 UTC give 24 distinct hours -> 4 passed.
+   Why UTC avoids the problem: UTC has no daylight saving time, every day has exactly 24 hours and
+    every instant has one unique label. In local French time, on 30 March 02:00-02:59 does not
+    exist (23-hour day) and on the last Sunday of October 02:00-02:59 happens twice (25-hour day),
+    so local timestamps can be missing or duplicated (this is exactly where the 4 duplicated
+    timestamps of the raw file are). Storing in UTC and converting to local time only for display
+    keeps the resample and the join correct.

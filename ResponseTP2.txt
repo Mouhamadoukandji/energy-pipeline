@@ -1,0 +1,156 @@
+TP2 - Le pipeline de données
+KANDJI Mouhamadou Falilou
+
+1. Ingestion
+
+Question 1: La colonne 'nature' prend trois valeurs :
+    - "Données temps réel" : valeurs publiées par RTE presque en direct (toutes les 15 min), à
+      partir de la télémesure et d'estimations. Elles sont provisoires et corrigées plus tard.
+    - "Données consolidées" : les valeurs temps réel vérifiées et complétées par RTE quelques
+      semaines plus tard (mesures manquantes ajoutées, erreurs corrigées). Elles restent
+      provisoires jusqu'à la clôture de l'année.
+    - "Données définitives" : les valeurs finales, validées après la clôture de l'année (publiées
+      dans le jeu de données eco2mix-regional-cons-def). Elles ne sont plus modifiées.
+    La plus fiable pour un rapport est "Données définitives", puis "Données consolidées". Les
+    valeurs temps réel ne doivent servir que pour les jours les plus récents, quand il n'existe
+    rien de mieux.
+    Dans la copie gelée : 20446 lignes définitives, 11663 consolidées et 8548 temps réel.
+
+    Test de l'API en direct : fetch_consumption(aujourd'hui - 3 jours, aujourd'hui, '93') renvoie
+    288 lignes, toutes "Données temps réel", la dernière à 2026-12-06T23:45 UTC ; fetch_weather
+    renvoie 96 lignes horaires jusqu'à 2026-12-07T23:00.
+
+Question 2: L'archive Open-Meteo est construite à partir d'analyses météo (ERA5 et modèles
+    des services météo nationaux) calculées et publiées avec un retard de quelques heures à
+    quelques jours. Quand la requête demande aujourd'hui ou hier, les heures pas encore traitées
+    sont quand même présentes dans la colonne 'time' (l'API renvoie toutes les heures des jours
+    demandés), mais sans valeur : NaN pour la température, le vent et l'humidité.
+    La ligne de clean_weather qui gère ce cas est :
+        df = df.dropna(subset=["temperature_c"]).drop_duplicates("timestamp", keep="first")
+    Le dropna supprime les heures sans température, qui ne sont donc pas jointes avec la
+    consommation ; la jointure interne de build_hourly_table les écarte aussi.
+
+2. Validation
+    La copie corrompue (consommation = -40 à la ligne 5, nature = 'Brouillon' à la ligne 9) est
+    rejetée, avec les deux problèmes dans un seul rapport :
+                 column                               check  failure_case  index
+        0        nature  isin(['Données définitives', ...])     Brouillon      9
+        1  consommation                in_range(500, 15000)         -40.0      5
+    C'est l'effet de lazy=True : toutes les erreurs sont rapportées, pas seulement la première.
+
+Question 3 : Plage 500-15000 MW (minimum observé 2613, maximum 7685) :
+    - Trop étroite (par exemple 2600-7700) : des valeurs normales mais rares (vague de froid
+      record, nouveau record de consommation, grève ou jour férié la nuit) seraient rejetées. Le
+      pipeline s'arrêterait sur des données valides : fausses alertes, et on finit par ignorer
+      ou désactiver le contrôle.
+    - Trop large (par exemple 0-1 000 000) : le contrôle n'échoue jamais, il ne détecte donc
+      plus les vraies erreurs, comme une valeur en kW au lieu de MW (x1000), une valeur en GW
+      (/1000, comme la cellule du notebook du TP1), une valeur négative ou un 0 envoyé par un
+      capteur en panne. Des données fausses sont enregistrées sans aucune erreur.
+    La plage choisie laisse une large marge autour des valeurs observées (un facteur ~2) tout en
+    détectant les erreurs d'unité et les valeurs absurdes.
+
+Exercice A : HOURLY_SCHEMA décrit maintenant les 9 colonnes de HOURLY_COLUMNS : solar_mw,
+    wind_mw et thermal_mw >= 0 et pouvant manquer, hydro_mw pouvant manquer et être négatif
+    (pompage), temperature_c entre -25 et 50, wind_kmh entre 0 et 250, humidity_pct entre 0 et
+    100 avec coerce=True. strict=True, et un contrôle au niveau de la table vérifie que les
+    timestamps sont triés. Les 18190 lignes de la copie gelée passent le schéma.
+
+Question 4 : Avec strict=True, une colonne non décrite dans le schéma fait échouer la
+    validation. Le jour où l'API renomme une colonne (par exemple 'consommation' devient
+    'consommation_mw'), ou si notre nettoyage produit une colonne en trop ou mal nommée, le
+    pipeline s'arrête avec "column 'x' not in DataFrameSchema" (ou "column 'y' not in
+    dataframe") au lieu d'enregistrer sans rien dire une table avec une colonne manquante, vide
+    ou inattendue. Le code en aval (tableau de bord, modèle) reçoit toujours exactement les
+    colonnes attendues, et le problème est vu dès le premier jour, pas des semaines plus tard.
+
+3. Une seule commande
+
+    uv run python -m energy_pipeline.pipeline --source frozen
+        ingest: 40657 consumption rows, 18192 weather rows (source=frozen)
+        validate: raw consumption is valid
+        transform: 18190 hourly rows from 2024-11-01 00:00:00+00:00 to 2026-11-28 23:00:00+00:00
+        validate: hourly table is valid
+        save: 18190 rows written to .../data/processed/energy_hourly.parquet
+
+Question 5 : pd.read_parquet(...).dtypes donne :
+        timestamp         datetime64[ns, UTC]
+        consumption_mw ... humidity_pct   float64
+    Parquet enregistre le type de chaque colonne avec les données. Un CSV n'est que du texte :
+    au TP1, en relisant le CSV, 'timestamp' revenait en object (une chaîne) sans fuseau horaire,
+    il fallait le reconvertir avec pd.to_datetime(..., utc=True), et l'humidité revenait en
+    int64 au lieu de float64. Parquet conserve exactement le type datetime, le fuseau UTC, les
+    types float et les valeurs manquantes (NaN). Le fichier est aussi compressé (plus petit) et
+    plus rapide à lire.
+
+Question 6: Pannes visibles avec les seuls nombres de lignes :
+    - "ingest: 0 consumption rows" (ou beaucoup moins que d'habitude) avec --source api : l'API
+      n'a rien renvoyé (mauvais code de région, mauvaises dates, jeu de données renommé, panne).
+    - "transform: N hourly rows" bien plus petit que le nombre d'heures de consommation : la
+      jointure a perdu des heures, par exemple la météo manque pour les derniers jours ou les
+      timestamps ne sont pas dans le même fuseau horaire (décalage de 1-2 h, ou aucune heure en
+      commun -> 0 ligne).
+    - "save: X rows" qui double après un deuxième lancement (36380 au lieu de 18190) : les
+      lignes sont dupliquées au lieu d'être remplacées (le problème de l'étape 4).
+    - Un total "save" qui diminue entre deux lancements : des lignes déjà enregistrées ont été
+      perdues.
+
+4. Le relancer
+    Deuxième lancement avant l'exercice B :
+        ERROR validation failed, nothing was saved. 36381 problem(s), first ones:
+        None timestamps sorted False, puis timestamp field_uniqueness 2025-07-11 19:00:00+00:00 ...
+    L'ancien fichier est conservé (18190 lignes) : le schéma a bloqué la table dupliquée.
+
+Exercice B : merge_with_existing concatène le fichier sur disque et les nouvelles lignes (les
+    anciennes d'abord, les nouvelles ensuite), garde la dernière ligne de chaque timestamp
+    (drop_duplicates("timestamp", keep="last")), puis trie par timestamp. Vérification :
+        --source frozen -> save: 18190 rows written
+        --source frozen -> save: 18190 rows written
+        --source api    -> save: 18382 rows written (192 heures publiées depuis la copie gelée)
+        --source frozen -> save: 18382 rows written (les heures de l'api restent dans le fichier)
+    Le pipeline est idempotent.
+
+Question 7 : On garde la nouvelle ligne parce que les données s'améliorent avec le temps : une
+    heure publiée d'abord en "Données temps réel" (estimation provisoire) est republiée plus
+    tard en "Données consolidées", puis en "Données définitives", avec des valeurs corrigées.
+    Le lancement le plus récent contient donc la version la plus vérifiée de cette heure ;
+    garder l'ancienne ligne figerait pour toujours la valeur temps réel provisoire et le
+    fichier ne profiterait jamais des corrections de RTE. (Au sein d'un même lancement,
+    clean_consumption choisit déjà la meilleure nature pour chaque timestamp.)
+
+5. Tests du pipeline
+    tests/test_pipeline.py : test_pipeline_frozen_runs_offline et test_pipeline_is_idempotent.
+    Ils tournent dans tmp_path (un dossier neuf supprimé ensuite, le vrai dossier data/ n'est
+    jamais touché) et avec no_internet (requests.get est remplacé par une fonction qui lève
+    ConnectionError, ce qui prouve que le chemin "frozen" fonctionne sans réseau).
+
+Exercice C:
+    1. test_pipeline_works_in_path_with_spaces_and_accents : comme le premier test, avec le
+       dossier de données tmp_path / "Mes données 2026" -> passe (pathlib gère les espaces et
+       les accents).
+    2. tests/test_validate.py : test_validate_hourly_accepts_a_correct_table (3 heures correctes
+       sont renvoyées sans changement) et test_validate_hourly_rejects_negative_consumption (une
+       consommation à -40 -> pytest.raises(pandera.errors.SchemaErrors)).
+
+Exercice D : test_main_exits_with_code_1_on_invalid_data : copie les données gelées dans
+    tmp_path, met une 'consommation' à -40 dans le CSV copié (réécrit avec sep=";"), fait
+    pointer DATA_DIR vers tmp_path avec monkeypatch.setenv, met sys.argv à
+    ["pipeline", "--source", "frozen"], et vérifie que pipeline.main() lève SystemExit avec le
+    code 1 et que data/processed/energy_hourly.parquet n'a pas été écrit.
+
+    uv run pytest -> 10 passed.
+
+6. README
+Ajout d'une section "Pipeline" avec le schéma ingest -> validate -> transform -> validate ->
+save, les deux commandes de lancement (--source frozen et --source api --days 10), et la
+phrase indiquant que le pipeline peut être relancé sans risque (idempotent).
+
+7. Point de contrôle noté
+    uv run ruff check -> All checks passed!
+    uv run ruff format -> tous les fichiers sont déjà formatés
+    uv run pytest -> 10 passed
+    git status ne liste pas data/processed/ car il est dans .gitignore. Le fichier parquet est
+    un résultat du pipeline : il peut être reconstruit à tout moment avec une seule commande à
+    partir du code et de la copie gelée, il change à chaque lancement (il polluerait
+    l'historique et créerait des conflits), et il peut être volumineux. Git conserve le code et
+    les entrées (data/frozen/), pas les résultats.

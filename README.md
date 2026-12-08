@@ -116,3 +116,8 @@ notebooks/               exploration only (archive)
 data/frozen/             frozen copy of the data
 data/processed/          output of the pipeline (not in Git)
 ```
+## Automation
+
+- **On every push and pull request:** the `tests` workflow (`.github/workflows/tests.yml`) installs the project with `uv sync --locked`, then runs `ruff check`, `ruff format --check` and `pytest`. The badge at the top of this README shows its status.
+- **Every day at 05:17 UTC:** the `refresh data` workflow (`.github/workflows/refresh.yml`) runs the pipeline on the last 10 days from the APIs and commits `data/processed/energy_hourly.parquet` if it changed (commit `Refresh data YYYY-MM-DD` by `github-actions[bot]`). It can also be started manually with the **Run workflow** button.
+- **Where to see the results:** the **Actions** tab of the repository (logs of each run), the commit history for the data refreshes. A failed run sends an email notification.

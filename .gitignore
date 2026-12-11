@@ -6,6 +6,10 @@ __pycache__/
 .ruff_cache/
 *.egg-info/
 
+mlflow.db
+mlruns/
+mlartifacts/
+
 # Notebooks
 .ipynb_checkpoints/
 notebooks/*.csv

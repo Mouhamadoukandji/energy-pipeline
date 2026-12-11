@@ -1,0 +1,69 @@
+TP4 - Trois produits à partir d'un seul pipeline
+KANDJI Mouhamadou Falilou
+
+Partie A : KPIs
+Question 1 :
+En juillet (UTC+2), la journée UTC se termine à 2h du matin heure locale. Une heure de pointe
+calculée en UTC serait décalée de 1 à 2 heures (un pic à 19h serait affiché à 18h ou 17h).
+
+Question 2 :
+energy_gwh serait gravement faussé, car c'est une somme sur les heures (moitié moins d'heures,
+moitié moins d'énergie). mean_mw bougerait à peine, car c'est une moyenne.
+
+Question 3 :
+La région échange de l'électricité avec ses voisines : une partie du renouvelable produit est
+exportée et une partie de ce qui est consommé est importée. L'avertissement doit être écrit sur
+le tableau de bord, juste à côté du KPI.
+
+Exercice A :
+Trois tests ajoutés dans tests/test_kpis.py. Le 4e jour (25 °C) ne perturbe pas
+thermosensitivity, car seuls les jours sous 15 °C sont utilisés.
+
+Exercice B :
+KPI evening_peak_share : la part des jours dont le pic a lieu entre 17h et 21h59. Sur nos
+données, il vaut 0,46.
+
+Partie B : Un classifieur
+Question 4 :
+La cible est calculée à partir de mean_mw, donc le modèle n'aurait qu'à recopier la réponse.
+Mais mean_mw n'est pas connu le matin : c'est une fuite de données (data leakage).
+
+Question 5 :
+Les jours d'une même semaine se ressemblent, donc le modèle aurait déjà vu des jours presque
+identiques à ceux du test. Il paraîtrait meilleur qu'en vrai, où il doit prédire des jours futurs.
+
+Question 6 :
+La consommation des jours de test servirait à fixer le seuil, donc des informations du futur.
+L'évaluation serait alors trop optimiste.
+
+Question 7 :
+La baseline répond toujours « jour normal » : c'est le niveau minimum à battre. Elle montre que
+les autres modèles ont vraiment appris quelque chose (F1 de 0,77 à 0,89 contre 0).
+
+Question 8 :
+C'est mean_mw_lag1 (la consommation d'hier) : seule, elle donne déjà une AUC de 0,99. Le problème
+est donc facile (un jour chargé suit un jour chargé) ; une question plus utile serait de prédire
+la forte demande plusieurs jours à l'avance, ou le premier jour d'une vague de froid.
+
+Question 9 :
+Quand la table aura grandi, le même code donnera d'autres dates d'entraînement et de test et un
+autre seuil. Ces paramètres permettent de savoir sur quelles données un run a été fait, et donc
+de le reproduire et de le comparer honnêtement aux autres.
+
+
+Partie C : Un clustering
+Question 10 :
+La silhouette (élevée = bien) et Davies-Bouldin (faible = bien) mesurent si les groupes sont
+compacts et bien séparés. La stabilité (élevée = bien) dit si on retrouve les mêmes groupes, et
+smallest_cluster_days (pas trop faible) vérifie qu'aucun groupe n'est minuscule.
+
+Question 11 :
+Avec une stabilité de 0,4, les groupes changent complètement quand on relance avec une autre
+graine. Les conclusions du rapport dépendraient du hasard, on ne pourrait pas les reproduire.
+
+Question 12 :
+Non : k = 2 a la meilleure silhouette mais il ne fait que séparer l'été de l'hiver, ce qu'on
+savait déjà. La décision finale revient à l'utilisateur métier (l'opérateur du réseau), selon ce
+qui lui est utile.
+
+

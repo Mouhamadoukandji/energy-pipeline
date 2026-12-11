@@ -1,0 +1,41 @@
+TP5
+KANDJI Mouhamadou Falilou
+
+Question 1
+On regarde d'abord les dates d'entraînement (2024-11-08 à 2025-12-09) et le seuil (5223.7 MW,
+calculé sur cette période) : en mars 2027 le modèle a plus d'un an de retard, et si la consommation
+a changé, la définition d'un « jour de forte demande » n'est plus à jour. Ensuite, on regarde les
+métriques : le recall de 0.8 montre qu'un jour de forte demande sur cinq était déjà raté au test,
+donc certaines erreurs sont normales et seule une baisse plus forte indique un vrai problème.
+
+
+Question 2 :
+C'est acceptable ici car ce fichier a été créé par notre propre pipeline (export_models.py, à
+partir de notre run MLflow) puis versionné dans Git : on sait d'où il vient et qui l'a modifié,
+donc on lui fait confiance comme à notre propre code. Ce ne serait pas acceptable si le fichier
+venait d'une source qu'on ne contrôle pas (téléchargé sur Internet, envoyé ou uploadé par un
+utilisateur), car il pourrait exécuter n'importe quel code malveillant sur le serveur au chargement.
+
+
+Question 3 :
+Sans ttl, le cache n'expire jamais : la table reste celle du premier chargement. Demain,
+l'utilisateur verrait encore les données d'hier, jusqu'au redémarrage de l'application. Après
+72 h, le bandeau dirait même à tort que l'actualisation est cassée.
+
+Question 4 :
+Les calculs sont dans src/, donc ils sont testés par pytest, sans lancer Streamlit. L'application
+ne fait qu'afficher. Si Streamlit est remplacé, on garde les mêmes fonctions : seul l'affichage
+est à réécrire.
+
+Exercice A :
+KPI evening_peak_share ajouté dans l'onglet Indicators streamlit_app.py, avec sa définition
+en dessous : la part des jours dont le pic a lieu entre 17h et 21h59 (heure locale). Il vaut 46 %.
+
+Exercice B :
+Un st.slider (0,5 par défaut) fixe le seuil de décision. Une phrase dit « high-demand day » ou
+« normal day ». Seuil bas : moins de jours de forte demande ratés, mais plus de fausses alertes.
+Seuil haut : l'inverse.
+
+Exercice C :
+« Type 0 » et « Type 1 » sont remplacés par « Summer day » (mai à octobre) et « Winter day »
+(novembre à avril), car k = 2 sépare l'été de l'hiver (TP4, question 12).

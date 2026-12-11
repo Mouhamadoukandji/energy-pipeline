@@ -1,0 +1,17 @@
+{
+  "name": "daily-profile-clusters",
+  "version": 2,
+  "run_id": "a0626177fff0411283325dcc92cdf143",
+  "exported_at": "2026-12-11T20:47:53+00:00",
+  "params": {
+    "model": "kmeans",
+    "n_clusters": "2",
+    "days": "766"
+  },
+  "metrics": {
+    "silhouette": 0.408,
+    "davies_bouldin": 0.9365,
+    "stability_ari": 0.9958,
+    "smallest_cluster_days": 352.0
+  }
+}

@@ -7,6 +7,7 @@ LOCAL_TIMEZONE = "Europe/Paris"
 RENEWABLE_COLUMNS = ["solar_mw", "wind_mw", "hydro_mw"]
 HEATING_THRESHOLD_C = 15.0  # below this daily mean temperature, heating drives consumption
 MIN_HOURS_PER_DAY = 20  # a day with fewer hours is incomplete and is left out
+EVENING_HOURS = range(17, 22)  # 17:00 to 21:59 local time
 
 
 def daily_summary(hourly: pd.DataFrame) -> pd.DataFrame:
@@ -56,3 +57,10 @@ def thermosensitivity(daily: pd.DataFrame, threshold_c: float = HEATING_THRESHOL
 def high_demand_threshold(daily: pd.DataFrame, quantile: float = 0.85) -> float:
     """Daily mean consumption (MW) above which a day counts as a high-demand day."""
     return float(daily["mean_mw"].quantile(quantile))
+
+
+def evening_peak_share(daily: pd.DataFrame) -> float:
+    """Share of days whose consumption peak happens in the evening (17:00 to 21:59 local)."""
+    if daily.empty:
+        return float("nan")
+    return float(daily["peak_hour"].isin(EVENING_HOURS).mean())

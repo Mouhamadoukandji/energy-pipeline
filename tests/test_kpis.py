@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from energy_pipeline.kpis import daily_summary
+from energy_pipeline.kpis import daily_summary, evening_peak_share, thermosensitivity
 
 
 def hourly_day(day: str, consumption: list[float], temperature: float = 10.0) -> pd.DataFrame:
@@ -33,3 +33,35 @@ def test_daily_summary_peak_energy_and_share():
     assert row["peak_hour"] == 19
     assert row["energy_gwh"] == pytest.approx(50.0)  # 23 * 2000 + 4000 MWh
     assert row["renewable_share"] == pytest.approx(24 * 500 / 50_000)
+
+
+def test_daily_summary_summer_day_is_one_local_day():
+    # Paris is UTC+2 in July: this day spans two UTC dates but must stay one local day
+    daily = daily_summary(hourly_day("2025-07-01", [2000.0] * 24))
+
+    assert len(daily) == 1
+    assert str(daily.iloc[0]["date"]) == "2025-07-01"
+    assert daily.iloc[0]["hours"] == 24  # in UTC the day would keep only 22 hours
+
+
+def test_daily_summary_drops_incomplete_day():
+    hourly = hourly_day("2025-01-15", [2000.0] * 24).iloc[:5]
+
+    assert daily_summary(hourly).empty
+
+
+def test_thermosensitivity_ignores_warm_days():
+    daily = pd.DataFrame(
+        {
+            "mean_temperature_c": [0.0, 5.0, 10.0, 25.0],
+            "mean_mw": [5000.0, 4500.0, 4000.0, 9999.0],
+        }
+    )
+
+    assert thermosensitivity(daily) == pytest.approx(100.0)
+
+
+def test_evening_peak_share():
+    daily = pd.DataFrame({"peak_hour": [19, 13, 20, 8]})
+
+    assert evening_peak_share(daily) == pytest.approx(0.5)

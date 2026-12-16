@@ -10,3 +10,7 @@ ou si les valeurs sont impossibles..
 
 Q4:
 Evidently passe au test K-S, qui donne une p-value. Comme le code compare avec >, il lit le résultat à l'envers. L'argument est remis
+
+Q5:
+Sans if: always() une étape qui échoue fait sauter les suivantes. Le matin où monitoring --check
+échoue, on perdrait la page HTML  et le commit de la table et de monitoring.json.

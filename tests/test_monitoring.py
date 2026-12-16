@@ -24,7 +24,7 @@ def test_freshness_fails_after_nine_days():
 
 
 def test_completeness_counts_two_missing_days():
-    table = hourly("2026-01-01", 40 * 24)
+    table = hourly("2026-01-01", 24*40)
     end = table["timestamp"].max()
     gap = (table["timestamp"] > end - pd.Timedelta(days=5)) & (
         table["timestamp"] <= end - pd.Timedelta(days=3)

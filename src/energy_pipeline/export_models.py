@@ -7,6 +7,7 @@ The app online has no access to the MLflow database on your laptop. It reads two
 files
 that are committed to Git: the model, and a card saying where it comes from.
 """
+
 import json
 import logging
 from datetime import UTC, datetime

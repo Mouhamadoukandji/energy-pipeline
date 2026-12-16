@@ -1,0 +1,12 @@
+Q1: comparer aux 30 jours précédents fait sonner l'alerte chaque automne, parce que la saison change. Comparer à tout l'historique signale tous les mois éloignés de
+  la moyenne annuelle. Dans les deux cas, on mesure surtout la saison, pas un changement dans les données.
+
+Q2 :
+les deux mois de novembre ont environ 1,7 °C d'écart. Le pipeline n'est pas en panne, et le modèle reste valide.
+
+Q3 :
+on bloque quand c'est une panne certaine. Une dérive peut venir d'un vrai changement, donc on la signale. Elle devient bloquante avant un réentraînement automatique
+ou si les valeurs sont impossibles..
+
+Q4:
+Evidently passe au test K-S, qui donne une p-value. Comme le code compare avec >, il lit le résultat à l'envers. L'argument est remis

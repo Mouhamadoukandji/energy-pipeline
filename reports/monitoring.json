@@ -1,10 +1,10 @@
 {
-  "generated_at": "2026-12-16T14:07:35+00:00",
-  "rows": 18454,
+  "generated_at": "2026-12-16T14:29:09+00:00",
+  "rows": 18598,
   "freshness": {
-    "last_timestamp": "2026-12-09T23:00:00+00:00",
-    "age_hours": 159.1,
-    "ok": false
+    "last_timestamp": "2026-12-15T23:00:00+00:00",
+    "age_hours": 15.5,
+    "ok": true
   },
   "completeness": {
     "expected_hours": 720,
@@ -13,38 +13,38 @@
     "ok": true
   },
   "reference_period": [
-    "2025-11-10 00:00:00+00:00",
-    "2025-12-09 23:00:00+00:00"
+    "2025-11-16 00:00:00+00:00",
+    "2025-12-15 23:00:00+00:00"
   ],
   "current_period": [
-    "2026-11-10 00:00:00+00:00",
-    "2026-12-09 23:00:00+00:00"
+    "2026-11-16 00:00:00+00:00",
+    "2026-12-15 23:00:00+00:00"
   ],
   "drift": {
     "consumption_mw": {
-      "score": 0.4316,
+      "score": 0.4464,
       "threshold": 0.1,
       "drifted": true
     },
     "temperature_c": {
-      "score": 0.3841,
+      "score": 0.3936,
       "threshold": 0.1,
       "drifted": true
     },
     "wind_kmh": {
-      "score": 0.3413,
+      "score": 0.1791,
       "threshold": 0.1,
       "drifted": true
     },
     "humidity_pct": {
-      "score": 0.3374,
+      "score": 0.1442,
       "threshold": 0.1,
       "drifted": true
     },
     "solar_mw": {
-      "score": 0.0324,
+      "score": 0.1104,
       "threshold": 0.1,
-      "drifted": false
+      "drifted": true
     }
   }
 }
